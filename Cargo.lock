@@ -1233,6 +1233,7 @@ version = "0.1.0"
 dependencies = [
  "bitfield",
  "caliptra-api-types",
+ "caliptra-cfi-lib 0.1.0 (git+https://github.com/chipsalliance/caliptra-sw?rev=e5ceee831f1b6b49a8d139a705133e47deab8711)",
  "caliptra-emu-bus",
  "caliptra-emu-cpu",
  "caliptra-emu-periph",

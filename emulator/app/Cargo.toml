@@ -16,6 +16,12 @@ caliptra-mcu-core-util-host-mailbox-test-config.workspace = true
 caliptra-mcu-core-mailbox-server.workspace = true
 caliptra-emu-types.workspace = true
 caliptra-api-types.workspace = true
+# Host-build only: the emulator links `caliptra-cfi-lib`, which by default
+# expects `CFI_STATE_ORG` / `cfi_panic_handler` to be supplied by the firmware
+# linker script. The `cfi-test` feature substitutes plain Rust definitions.
+# GNU ld garbage-collects those dead references, but MSVC link.exe does not,
+# so this is required to link the emulator on Windows.
+caliptra-cfi-lib = { workspace = true, features = ["cfi-test"] }
 caliptra-hw-model-types.workspace = true
 caliptra-image-types = { workspace = true, features = ["std"] }
 caliptra-registers.workspace = true

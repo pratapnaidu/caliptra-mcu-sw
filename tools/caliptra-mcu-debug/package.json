@@ -1,0 +1,147 @@
+{
+  "name": "caliptra-mcu-debug",
+  "displayName": "Caliptra MCU Debug",
+  "description": "One-click build, run, and GDB debugging for Caliptra MCU emulator runtime features.",
+  "version": "0.1.17",
+  "publisher": "caliptra-team",
+  "license": "SEE LICENSE IN LICENSE",
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Debuggers",
+    "Other"
+  ],
+  "keywords": [
+    "caliptra",
+    "risc-v",
+    "rust",
+    "gdb",
+    "emulator"
+  ],
+  "extensionKind": [
+    "ui",
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "The extension builds and executes code from the current workspace."
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "activationEvents": [
+    "onStartupFinished",
+    "workspaceContains:xtask/Cargo.toml",
+    "onCommand:caliptraDebug.preflight",
+    "onCommand:caliptraDebug.runRuntimeFeature",
+    "onCommand:caliptraDebug.debugRuntimeFeature"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "caliptraDebug.preflight",
+        "title": "Check Debug Environment",
+        "category": "Caliptra"
+      },
+      {
+        "command": "caliptraDebug.runRuntimeFeature",
+        "title": "Run MCU Runtime Feature",
+        "category": "Caliptra"
+      },
+      {
+        "command": "caliptraDebug.debugRuntimeFeature",
+        "title": "Debug MCU Runtime Feature",
+        "category": "Caliptra"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "caliptraDebug",
+          "title": "Caliptra",
+          "icon": "media/caliptra.svg"
+        }
+      ]
+    },
+    "views": {
+      "caliptraDebug": [
+        {
+          "id": "caliptraDebug.actions",
+          "name": "MCU Debug"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Caliptra MCU Debug",
+      "properties": {
+        "caliptraDebug.defaultFeature": {
+          "type": "string",
+          "default": "test-log-flash-circular",
+          "description": "Runtime feature selected by default."
+        },
+        "caliptraDebug.gdbPath": {
+          "type": "string",
+          "default": "~/.local/opt/gdb-multiarch/usr/bin/gdb-multiarch",
+          "description": "Path to a GDB executable with RISC-V support."
+        },
+        "caliptraDebug.wslDistribution": {
+          "type": "string",
+          "default": "Ubuntu",
+          "description": "WSL distribution used for builds and GDB when VS Code runs on Windows."
+        },
+        "caliptraDebug.runtimeElf": {
+          "type": "string",
+          "default": "target/riscv32imc-unknown-none-elf/devel/mcu-runtime-emulator",
+          "description": "Workspace-relative path to the MCU runtime ELF."
+        },
+        "caliptraDebug.gdbPort": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0,
+          "maximum": 65535,
+          "description": "GDB server port. Zero selects an available port automatically."
+        },
+        "caliptraDebug.buildTimeoutSeconds": {
+          "type": "number",
+          "default": 1800,
+          "minimum": 30,
+          "description": "Maximum time to wait for the emulator GDB server."
+        },
+        "caliptraDebug.traceInstructions": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable emulator instruction tracing during normal runs."
+        },
+        "caliptraDebug.extraRuntimeArgs": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "description": "Additional arguments passed to cargo xtask runtime."
+        }
+      }
+    }
+  },
+  "extensionPack": [
+    "rust-lang.rust-analyzer",
+    "ms-vscode.cpptools"
+  ],
+  "scripts": {
+    "compile": "tsc -p .",
+    "watch": "tsc -watch -p .",
+    "lint": "tsc -p . --noEmit",
+    "test": "npm run compile && node --test dist/test/*.test.js",
+    "package": "npm run compile && vsce package --allow-missing-repository"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/vscode": "^1.100.0",
+    "@vscode/vsce": "^3.6.0",
+    "typescript": "^5.9.0"
+  }
+}

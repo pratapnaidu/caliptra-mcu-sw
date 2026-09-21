@@ -1,0 +1,9 @@
+dist/
+node_modules/
+*.vsix
+
+# Repo root .gitignore has a blanket *.json rule; re-include the files
+# this extension actually needs tracked.
+!package.json
+!package-lock.json
+!tsconfig.json

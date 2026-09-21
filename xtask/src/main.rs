@@ -59,6 +59,10 @@ enum Commands {
         #[arg(long)]
         i3c_port: Option<u16>,
 
+        /// TCP port for the emulator's GDB remote server
+        #[arg(long)]
+        gdb_port: Option<u16>,
+
         /// Features to build runtime with
         #[arg(long)]
         features: Vec<String>,

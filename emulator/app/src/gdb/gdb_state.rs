@@ -13,6 +13,7 @@ Abstract:
 --*/
 
 use super::gdb_target::GdbTarget;
+use gdbstub::common::Signal;
 use gdbstub::conn::{Connection, ConnectionExt};
 use gdbstub::stub::{run_blocking, DisconnectReason, GdbStub, GdbStubError};
 use gdbstub::stub::{state_machine::GdbStubStateMachine, SingleThreadStopReason};
@@ -61,8 +62,19 @@ impl ConnectionExt for NonBlockingTcpStream {
     }
 
     fn peek(&mut self) -> Result<Option<u8>, Self::Error> {
-        // TcpStream doesn't support peek, so we'll just return None
-        Ok(None)
+        // Use the real (non-consuming) socket peek so callers can detect
+        // pending client bytes (e.g. a Ctrl-C interrupt) without blocking
+        // and without disturbing the read stream for the next `read()`.
+        self.stream.set_nonblocking(true)?;
+        let mut buf = [0u8; 1];
+        let result = match self.stream.peek(&mut buf) {
+            Ok(0) => Ok(None),
+            Ok(_) => Ok(Some(buf[0])),
+            Err(ref e) if e.kind() == io::ErrorKind::WouldBlock => Ok(None),
+            Err(e) => Err(e),
+        };
+        self.stream.set_nonblocking(false)?;
+        result
     }
 }
 
@@ -82,7 +94,7 @@ impl run_blocking::BlockingEventLoop for GdbEventLoop {
     // reports a stop reason, or if new data was sent over the connection.
     fn wait_for_stop_reason(
         target: &mut GdbTarget,
-        _conn: &mut Self::Connection,
+        conn: &mut Self::Connection,
     ) -> Result<
         run_blocking::Event<SingleThreadStopReason<u32>>,
         run_blocking::WaitForStopReasonError<
@@ -90,11 +102,38 @@ impl run_blocking::BlockingEventLoop for GdbEventLoop {
             <Self::Connection as Connection>::Error,
         >,
     > {
-        // Execute Target with responsive interrupt checking
-        let stop_reason = target.run_responsive();
+        // `run_responsive()` executes a batch of instructions and returns
+        // early with a synthetic `Signal::SIGALRM` "stop" purely so this
+        // loop gets a chance to check the connection for incoming client
+        // data (e.g. a Ctrl-C byte) without blocking forever on `read()`.
+        //
+        // That synthetic SIGALRM must NOT be reported to gdbstub/GDB as a
+        // real target stop: GDB has no reason to know this signal's default
+        // disposition is "pass" for our custom target, so it would just sit
+        // stopped waiting for the user instead of silently resuming. That
+        // previously caused execution to permanently freeze after the very
+        // first batch whenever nothing was pending on the wire. Instead,
+        // treat it purely as our own "check for interrupts" checkpoint and
+        // keep running until either a real stop occurs or the client
+        // actually sent something.
+        loop {
+            let stop_reason = target.run_responsive();
 
-        // Report Stop Reason
-        Ok(run_blocking::Event::TargetStopped(stop_reason))
+            if matches!(stop_reason, SingleThreadStopReason::Signal(Signal::SIGALRM)) {
+                match conn.peek() {
+                    Ok(Some(_)) => {
+                        let byte = conn
+                            .read()
+                            .map_err(run_blocking::WaitForStopReasonError::Connection)?;
+                        return Ok(run_blocking::Event::IncomingData(byte));
+                    }
+                    Ok(None) => continue,
+                    Err(e) => return Err(run_blocking::WaitForStopReasonError::Connection(e)),
+                }
+            }
+
+            return Ok(run_blocking::Event::TargetStopped(stop_reason));
+        }
     }
 
     // Invoked when the GDB client sends a Ctrl-C interrupt.

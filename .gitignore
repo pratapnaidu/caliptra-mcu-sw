@@ -13,7 +13,12 @@ test_key
 
 riscv-arch-test
 *.pyc
-.vscode
+
+# Share the debug/build setup; ignore only personal/local vscode files
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json
 
 # dynamically calculated
 platforms/emulator/runtime/layout.ld

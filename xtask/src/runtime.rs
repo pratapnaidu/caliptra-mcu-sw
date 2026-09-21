@@ -12,6 +12,7 @@ pub(crate) fn runtime_run(args: Commands) -> Result<()> {
         hw_revision,
         trace,
         i3c_port,
+        gdb_port,
         features,
         no_stdin,
         caliptra_rom,
@@ -186,6 +187,10 @@ pub(crate) fn runtime_run(args: Commands) -> Result<()> {
     let port = format!("{}", i3c_port.unwrap_or(0));
     if i3c_port.is_some() {
         cargo_run_args.extend(["--i3c-port", &port]);
+    }
+    let gdb_port = gdb_port.map(|port| port.to_string());
+    if let Some(port) = gdb_port.as_deref() {
+        cargo_run_args.extend(["--gdb-port", port]);
     }
     if trace {
         cargo_run_args.extend(["-t", "-l", PROJECT_ROOT.to_str().unwrap()]);

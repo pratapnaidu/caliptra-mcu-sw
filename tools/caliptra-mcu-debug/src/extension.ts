@@ -584,8 +584,22 @@ async function launchDebugRuntimeFeature(): Promise<void> {
       };
       // debugConfiguration.cwd stays as wslRoot (set above): it's forwarded
       // to gdb inside WSL via "-environment-cd", not locally validated.
+      //
+      // GDB reports every source path in its native Linux form, including
+      // files *outside* the workspace (crates.io/git dependencies under
+      // ~/.cargo, or rustup's std library sources under ~/.rustup). cpptools
+      // opens those paths as given -- without a mapping entry, a Windows-side
+      // VS Code window can't resolve a bare "/home/..." path at all (it's not
+      // a valid Windows path), and stepping into such a file fails with
+      // "The editor could not be opened because the file was not found."
+      // The workspace-root entry below handles files inside the repo; the
+      // catch-all "/" entry maps any other absolute WSL path to the same
+      // distro's \\wsl$ share so those sources open too. cpptools matches the
+      // longest applicable prefix, so the more specific workspace-root entry
+      // still wins for files inside the repo.
       debugConfiguration.sourceFileMap = {
         [wslRoot]: environment.root,
+        "/": `\\\\wsl$\\${wslDistribution()}`,
       };
     } else {
       debugConfiguration.miDebuggerPath = environment.gdbPath;
